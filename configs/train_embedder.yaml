@@ -1,0 +1,20 @@
+paths:
+  processed_dir: data/processed
+  annotations_dir: data/annotations
+  index_dir: data/index-small          # must be built with `base_model` for mining to work
+  checkpoints_dir: checkpoints
+
+train:
+  task: embedder
+
+  base_model: BAAI/bge-small-en-v1.5
+  output_dir: checkpoints/bge-small-pm209
+  epochs: 1
+
+  batch_size: 16
+  lr: 2.0e-5
+
+  max_seq_len: 256
+  num_hard_negatives: 2
+  loss: mnrl
+  eval_at_k: [1, 5, 10]

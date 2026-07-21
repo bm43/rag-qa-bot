@@ -1,0 +1,44 @@
+[project]
+name = "rag-qa-bot"
+version = "0.1.0"
+description = "Domain-specific QA bot with fine-tuned retrieval (BGE-M3 / DeBERTaV3 / CLIP) + RAG serving"
+requires-python = ">=3.11"
+dependencies = [
+    # --- modeling / training ---
+    "torch>=2.2",
+    "transformers>=4.44",
+    "sentence-transformers>=3.0",   # bi-encoder + cross-encoder training utilities
+    "datasets>=2.20",
+    "accelerate>=0.33",
+    # --- retrieval / index ---
+    "faiss-cpu>=1.8",            # optional: only for corpora too large for exhaustive search
+    "rank-bm25>=0.2.2",             # sparse retrieval for hybrid
+    # --- multimodal ---
+    "open-clip-torch>=2.24",
+    "pillow>=10.0",
+    # --- ingestion ---
+    "pypdf>=4.0",
+    "pytesseract>=0.3.10",          # OCR for schematic text
+    # --- serving ---
+    "fastapi>=0.112",
+    "uvicorn>=0.30",
+    "anthropic>=0.39",              # answer synthesis LLM
+    # --- infra ---
+    "pydantic>=2.7",
+    "pydantic-settings>=2.4",
+    "pyyaml>=6.0",
+    "numpy>=1.26",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "ruff>=0.6", "wandb>=0.17"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/rag_qa"]
+
+[tool.ruff]
+line-length = 100

@@ -1,0 +1,9 @@
+paths:
+  processed_dir: data/processed
+  index_dir: data/index
+
+index:
+  embedder_path: BAAI/bge-m3
+  backend: faiss
+  normalize: true
+  build_bm25: true

@@ -1,0 +1,21 @@
+.env
+.venv/
+
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+wandb/
+
+# macOS
+.DS_Store
+
+# Data and model artifacts
+data/*
+!data/README.md
+!data/**/.gitkeep
+
+checkpoints/
+*.faiss
+*.npy
+*.pkl

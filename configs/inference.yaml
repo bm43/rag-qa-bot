@@ -1,0 +1,12 @@
+paths:
+  index_dir: data/index
+
+inference:
+  embedder_path: checkpoints/bge-m3-domain
+  reranker_path: checkpoints/deberta-v3-reranker
+  clip_path: checkpoints/clip-schematics
+  top_k_dense: 50
+  top_k_rerank: 8
+  hybrid_alpha: 0.5
+  generator_model: claude-sonnet-5
+  max_context_chunks: 8

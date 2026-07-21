@@ -1,0 +1,17 @@
+paths:
+  raw_dir: data/raw
+  processed_dir: data/processed
+  annotations_dir: data/annotations
+
+data:
+  dataset: pm209
+  pm209_root: data/raw/PM209
+  splits: [train, val, test]
+
+  manuals: []
+
+  max_chunk_words: 800
+
+  chunk_size: 350
+  chunk_overlap: 50
+  ocr_enabled: true
