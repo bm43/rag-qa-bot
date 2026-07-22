@@ -39,13 +39,6 @@ actually measured.
 
 ---
 
-## Why this is a retrieval problem, not a prompt problem
-
-The knowledge base is 10,025 chunks. A generator can only see the handful of passages
-retrieval hands it, so **if the right page isn't in the top-k, no amount of prompt
-engineering recovers it**. Retrieval quality is the ceiling on answer quality, which is
-why the measured work here is concentrated on the retriever rather than the prompt.
-
 ## Dataset
 
 [PM209 / MPMQA](https://github.com/AIM3-RUC/MPMQA) (AAAI 2023), Apache-2.0.
