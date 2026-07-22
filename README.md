@@ -1,4 +1,4 @@
-# Domain-Specific QA Bot — Fine-Tuned Retrieval over Product Manuals
+# Domain-Specific QA Bot Implementation Demo — Fine-Tuned Retrieval over Product Manuals
 
 A retrieval-augmented QA system over **209 product manuals (10,010 pages)** from 27
 consumer-electronics brands. The point of the project is not that it does RAG — it is that
