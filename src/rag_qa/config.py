@@ -55,19 +55,18 @@ class TrainConfig(BaseModel):
 
 
 class IndexConfig(BaseModel):
-    embedder_path: str                 # fine-tuned bi-encoder checkpoint
-    backend: str = "faiss"             # "faiss" | "qdrant"
+    embedder_path: str                 # bi-encoder used to embed the corpus
+    backend: str = "numpy"             # "numpy" | "faiss"
     normalize: bool = True
-    build_bm25: bool = True            # also build a sparse index for hybrid retrieval
+    build_bm25: bool = False           # sparse index for hybrid retrieval
 
 
 class InferenceConfig(BaseModel):
     embedder_path: str
-    reranker_path: str
-    clip_path: str | None = None
+    reranker_path: str | None = None   # None = serve dense results unreranked
     top_k_dense: int = 50              # candidates from dense/hybrid retrieval
-    top_k_rerank: int = 8             # kept after cross-encoder rerank
-    hybrid_alpha: float = 0.5         # dense vs. sparse score blend
+    top_k_rerank: int = 8              # kept after cross-encoder rerank
+    hybrid_alpha: float = 1.0          # 1.0 = dense only, 0.0 = BM25 only
     generator_model: str = "claude-sonnet-5"
     max_context_chunks: int = 8
 

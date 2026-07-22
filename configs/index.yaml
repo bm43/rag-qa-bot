@@ -1,9 +1,9 @@
 paths:
   processed_dir: data/processed
-  index_dir: data/index
+  index_dir: data/index-small
 
 index:
-  embedder_path: BAAI/bge-m3
-  backend: faiss
+  embedder_path: BAAI/bge-small-en-v1.5
+  backend: numpy
   normalize: true
-  build_bm25: true
+  build_bm25: false
