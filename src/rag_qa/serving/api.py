@@ -59,6 +59,7 @@ def health() -> dict:
         "status": "ok",
         "pipeline_ready": _pipeline is not None,
         "reranker": _pipeline.reranker is not None if _pipeline else False,
+        "multimodal": _pipeline.multimodal_available if _pipeline else False,
         "generation_available": bool(os.environ.get("ANTHROPIC_API_KEY")),
     }
 
@@ -70,6 +71,28 @@ def search(req: QueryRequest) -> dict:
     if req.top_k:
         results = results[: req.top_k]
     return {"query": req.query, "results": [_serialize(r) for r in results]}
+
+
+@app.post("/images")
+def images(req: QueryRequest) -> dict:
+    pipeline = _require_pipeline()
+    if not pipeline.multimodal_available:
+        raise HTTPException(503, "multimodal retrieval unavailable - build the image index")
+    results = pipeline.retrieve_images(req.query, top_k=req.top_k or 5)
+    return {
+        "query": req.query,
+        "results": [
+            {
+                "chunk_id": r.chunk.chunk_id,
+                "score": round(r.score, 4),
+                "stage": r.stage,
+                "image_path": r.chunk.image_path,
+                "manual_id": r.chunk.metadata.get("manual_id"),
+                "page_no": r.chunk.metadata.get("page_no"),
+            }
+            for r in results
+        ],
+    }
 
 
 @app.post("/ask")

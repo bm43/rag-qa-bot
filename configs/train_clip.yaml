@@ -1,0 +1,22 @@
+paths:
+  annotations_dir: data/annotations
+  processed_dir: data/processed
+  checkpoints_dir: checkpoints
+
+train:
+  task: clip
+
+  base_model: ViT-B-32
+  pretrained: laion2b_s34b_b79k
+  output_dir: checkpoints/clip-pm209
+  device: cpu
+
+  clip_pair_source: questions
+  max_train_samples: 128
+  epochs: 1
+  batch_size: 8
+  lr: 5.0e-6
+  max_seq_len: 77
+
+  loss: infonce
+  eval_at_k: [1, 5, 10]

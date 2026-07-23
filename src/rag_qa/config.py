@@ -41,6 +41,9 @@ class TrainConfig(BaseModel):
     task: str                          # "embedder" | "reranker" | "clip"
     base_model: str                    # HF id, e.g. "BAAI/bge-m3"
     output_dir: str
+    pretrained: str = "laion2b_s34b_b79k"   # clip only: open_clip pretrained tag
+    max_train_samples: int | None = None    # cap the training set (demo runs)
+    clip_pair_source: str = "questions"     # clip only: "questions" | "page_text"
     # "cpu" is the reliable default on Apple Silicon: MPS uses unified memory that
     # fragments over a long run and OOMs (measured — a full epoch never completed on MPS),
     # while CPU trains this 33M model at ~1s/batch off system RAM. Set "mps" to opt in.
@@ -64,6 +67,8 @@ class IndexConfig(BaseModel):
 class InferenceConfig(BaseModel):
     embedder_path: str
     reranker_path: str | None = None   # None = serve dense results unreranked
+    clip_path: str | None = None       # None = text-only retrieval
+    image_index_dir: str | None = None # CLIP image index, built by build_image_index
     top_k_dense: int = 50              # candidates from dense/hybrid retrieval
     top_k_rerank: int = 8              # kept after cross-encoder rerank
     hybrid_alpha: float = 1.0          # 1.0 = dense only, 0.0 = BM25 only

@@ -3,7 +3,9 @@ paths:
 
 inference:
   embedder_path: checkpoints/bge-small-pm209
-  reranker_path: null
+  reranker_path: checkpoints/reranker-pm209
+  clip_path: checkpoints/clip-pm209
+  image_index_dir: data/image-index
   top_k_dense: 50
   top_k_rerank: 8
   hybrid_alpha: 1.0

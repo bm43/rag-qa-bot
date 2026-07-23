@@ -4,7 +4,7 @@ import numpy as np
 
 from rag_qa.schemas import Chunk, RetrievedChunk
 
-DEFAULT_MODEL = "microsoft/deberta-v3-base"
+DEFAULT_MODEL = "cross-encoder/ms-marco-MiniLM-L6-v2"
 
 
 class Reranker:

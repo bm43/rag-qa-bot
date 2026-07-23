@@ -11,7 +11,7 @@ import argparse
 import logging
 
 from rag_qa.config import load_config
-from rag_qa.training import train_embedder, train_reranker
+from rag_qa.training import train_clip, train_embedder, train_reranker
 
 
 def main() -> None:
@@ -33,6 +33,8 @@ def main() -> None:
         if not (args.retriever and args.index):
             raise SystemExit("reranker training needs --retriever and --index for mining")
         out = train_reranker.run(cfg, args.retriever, args.index, max_examples=args.limit)
+    elif cfg.train.task == "clip":
+        out = train_clip.run(cfg, max_examples=args.limit)
     else:
         raise SystemExit(f"unsupported task: {cfg.train.task}")
 

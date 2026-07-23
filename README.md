@@ -37,6 +37,22 @@ Regenerate this table from recorded runs with `python scripts/make_results_table
 it reads `results/results.jsonl`, so the published numbers cannot drift from what was
 actually measured.
 
+### Adding the cross-encoder reranker
+
+Same 400 test queries, same fine-tuned index — the only variable is whether the top-50
+dense candidates are re-scored by the cross-encoder before the top-10 are kept:
+
+| Stage | Recall@1 | Recall@5 | Recall@10 | MRR |
+|---|---|---|---|---|
+| dense only | 0.2450 | 0.4600 | 0.5325 | 0.3422 |
+| **+ reranker** | **0.4075** | **0.6175** | **0.6775** | **0.4981** |
+| *relative gain* | *+66%* | *+34%* | *+27%* | *+46%* |
+
+The reranker recovers documents the bi-encoder ranked 11–50, which is exactly what a
+second stage is for: the bi-encoder compresses each chunk into one vector, while the
+cross-encoder reads query and chunk jointly. Note the caveat in Limitations — most of
+this lift comes from the pretrained MS MARCO base, not from the demo-scale fine-tune.
+
 ---
 
 ## Dataset
@@ -138,7 +154,30 @@ python -m venv .venv && ./.venv/bin/pip install -e .
     --embedder checkpoints/bge-small-pm209 --index data/index-small-ft --tag "bge-small fine-tuned"
 
 ./.venv/bin/python scripts/make_results_table.py      # regenerate the table above
+
+# 7. Cross-encoder reranker (demo scale: 300 queries, 1 epoch)
+./.venv/bin/python scripts/run_train.py --config configs/train_reranker.yaml \
+    --retriever checkpoints/bge-small-pm209 --index data/index-small
+./.venv/bin/python scripts/run_eval.py --split test --limit 400 \
+    --embedder checkpoints/bge-small-pm209 --index data/index-small-ft \
+    --reranker checkpoints/reranker-pm209 --tag "ft + reranker"
+
+# 8. Multimodal: CLIP over page images (demo scale: 128 pairs, 1 epoch)
+./.venv/bin/python scripts/run_train.py --config configs/train_clip.yaml
+./.venv/bin/python scripts/run_build_image_index.py --max-images 400
 ```
+
+## Publishing a checkpoint
+
+```bash
+./.venv/bin/python scripts/publish_checkpoint.py \
+    checkpoints/bge-small-pm209 <user>/bge-small-pm209 --dry-run   # writes the model card
+./.venv/bin/python scripts/publish_checkpoint.py \
+    checkpoints/bge-small-pm209 <user>/bge-small-pm209             # uploads to the Hub
+```
+
+Checkpoints are git-ignored (128 MB, above GitHub's file limit), so the Hub is how a
+reader reproduces the numbers without re-running training.
 
 ## Serving
 
@@ -147,7 +186,8 @@ python -m venv .venv && ./.venv/bin/pip install -e .
 ```
 | Endpoint | Needs API key | Status |
 |---|---|---|
-| `POST /search` | no | retrieval + rerank |
+| `POST /search` | no | dense retrieval + cross-encoder rerank |
+| `POST /images` | no | CLIP image retrieval over page images |
 | `POST /ask` | yes | full RAG with citations |
 
 Split deliberately: retrieval is the verified part of this system and stays usable without
@@ -172,16 +212,30 @@ via `backend="faiss"` for corpora beyond ~10⁶ vectors.
   a full grid model.
 - **2,320 `Table` container regions carry no OCR text**, so table content is only
   recoverable through the cell regions inside them.
-- **Multimodal retrieval is not implemented.** Page images are carried through as
-  `image_path` for a future CLIP stage, but contribute nothing to retrieval today.
+- **The reranker and CLIP stages are trained at demo scale, not to convergence.** The
+  reranker saw 300 queries for one epoch; CLIP saw 128 image-text pairs for one epoch.
+  Both are wired end-to-end and runnable, but the checkpoints exist to demonstrate the
+  training and serving path, not to be competitive models. Production hyper-parameters
+  are documented in `training/train_reranker.py` and `training/train_clip.py`.
+- **The CLIP checkpoint is effectively uninformative.** Image-retrieval scores cluster in
+  a ~0.005 band across unrelated pages, i.e. close to noise. 128 pairs for one epoch is
+  nowhere near enough to adapt the joint space; contrastive training needs batch sizes in
+  the thousands. The multimodal path is a demonstrated skeleton, not a working retriever.
+- **Most of the reranker's lift comes from its pretrained base**, `ms-marco-MiniLM-L6-v2`,
+  which is already trained for reranking. The 300-query fine-tune contributes little; the
+  measured lift should be read as "adding a cross-encoder stage helps", not "my
+  fine-tuning helped".
+- **`microsoft/deberta-v3-base` diverges to NaN under `transformers` 5.x** — all 202
+  parameters, within ~8 steps, at any tested learning rate. See the note in
+  `training/train_reranker.py` for the controlled comparison that isolated it.
 - **Fine-tuning used a single epoch with no hyper-parameter search**, so the reported gain
   is a floor rather than a tuned result.
 - **`bge-small-en-v1.5` (33M), not BGE-M3 (568M).** Chosen so a full train-and-evaluate
   cycle was runnable on the available hardware; the method is model-agnostic.
 - **`max_seq_len: 256` truncates longer pages** (chunks average ~315 tokens). Measured
   trade: seq 256 = 2.3 s/batch vs seq 384 = 3.6 s/batch on CPU, a 35% faster epoch.
-- **Recall@10 is 0.60** — roughly 40% of questions still miss their page in the top 10.
-  Closing that gap is what the cross-encoder reranker stage is for.
+- **Recall@10 is 0.60 for dense retrieval alone.** Adding the cross-encoder closes much of
+  that gap (see the reranking table above), but ~32% of questions still miss.
 - **Training runs on CPU by default.** MPS OOMs on this workload: unified memory fragments
   across iterations and climbs to the 20 GiB cap mid-epoch. CPU trains this model at
   ~2.3 s/batch off system RAM with no such ceiling. Override with `train.device: mps`.
@@ -191,13 +245,13 @@ via `backend="faiss"` for corpora beyond ~10⁶ vectors.
 ```
 src/rag_qa/
   data/       ingest, chunking, annotation, hard-negative mining, datasets, storage
-  models/     embedder (BGE), reranker (DeBERTaV3), multimodal (CLIP, stub)
-  training/   losses, trainer, per-model entrypoints
+  models/     embedder (BGE bi-encoder), reranker (cross-encoder), multimodal (CLIP)
+  training/   losses, trainer, per-model entrypoints (embedder, reranker, clip)
   eval/       retrieval metrics + evaluation harness
-  index/      vector store + index builder
-  inference/  retriever, reranker, router, generator, pipeline
+  index/      vector store, text index builder, CLIP image index
+  inference/  retriever, generator, pipeline
   serving/    FastAPI app
-scripts/      CLI entrypoints
+scripts/      CLI entrypoints + publish_checkpoint.py
 tests/        unit tests
 ```
 

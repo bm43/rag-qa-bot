@@ -34,10 +34,25 @@ def test_no_unknown_keys_silently_dropped(path):
         assert not unknown, f"{path.name}: unknown keys in `{section}`: {unknown}"
 
 
-def test_inference_config_references_no_deleted_modules():
-    """clip_path was removed with the CLIP module; it must not reappear."""
-    raw = yaml.safe_load((CONFIG_DIR / "inference.yaml").read_text())
-    assert "clip_path" not in raw["inference"]
+def test_multimodal_config_is_all_or_nothing():
+    """CLIP retrieval needs both an encoder and an image index; one without the other
+    silently disables multimodal at load time instead of failing loudly."""
+    inference = load_config(CONFIG_DIR / "inference.yaml").inference
+    assert bool(inference.clip_path) == bool(inference.image_index_dir), (
+        "clip_path and image_index_dir must both be set or both be null"
+    )
+
+
+@pytest.mark.parametrize(
+    "field", ["embedder_path", "reranker_path", "clip_path", "image_index_dir"]
+)
+def test_inference_paths_exist_when_set(field):
+    """Every artifact inference.yaml names must actually be on disk — this is the check
+    that would have caught the configs pointing at checkpoints that were never trained."""
+    value = getattr(load_config(CONFIG_DIR / "inference.yaml").inference, field)
+    if value is None or "/" not in value:
+        pytest.skip(f"{field} unset or a Hub id, not a local path")
+    assert Path(value).exists(), f"inference.yaml {field} points at missing {value}"
 
 
 def test_train_and_index_agree_on_the_mining_index():
