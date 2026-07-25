@@ -17,9 +17,7 @@ def recall_at_k(ranked_ids: list[str], relevant_ids: set[str], k: int) -> float:
 
 def mrr(ranked_ids: list[str], relevant_ids: set[str]) -> float:
     """Reciprocal rank of the first relevant hit; 0.0 if none is retrieved.
-
-    Rewards putting the right chunk near the top, not merely somewhere in the list —
-    which is what matters when only the top few chunks fit in the generator's context.
+    Rewards putting the right chunk near the top.
     """
     for rank, chunk_id in enumerate(ranked_ids, start=1):
         if chunk_id in relevant_ids:

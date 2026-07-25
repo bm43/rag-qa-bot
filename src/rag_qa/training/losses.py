@@ -12,7 +12,7 @@ def info_nce(
 ) -> torch.Tensor:
     batch_size = query_emb.size(0)
 
-    logits = query_emb @ positive_emb.T
+    logits = query_emb @ positive_emb.T # important
 
     if negative_emb is not None and negative_emb.numel() > 0:
         hard = torch.einsum("bd,bnd->bn", query_emb, negative_emb)
