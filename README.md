@@ -167,6 +167,22 @@ python -m venv .venv && ./.venv/bin/pip install -e .
 ./.venv/bin/python scripts/run_build_image_index.py --max-images 400
 ```
 
+## Remote GPU training
+
+Training defaults to local CPU. Pass `--remote` to offload to a GPU on [Modal](https://modal.com)
+over its API — it ships the local processed data up, trains on the GPU, and returns the checkpoint.
+`--fraction` (0–1) controls how much of the training data to use.
+
+```bash
+./.venv/bin/pip install -e '.[remote]'
+modal token new                                   # one-time auth (token lives in ~/.modal.toml)
+
+./.venv/bin/python scripts/run_train.py --config configs/train_embedder.yaml \
+    --remote --fraction 0.1 --gpu A10G
+```
+
+`--remote` is opt-in; without it, and without a Modal account, everything else runs unchanged.
+
 ## Publishing a checkpoint
 
 ```bash

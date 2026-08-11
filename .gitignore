@@ -19,3 +19,8 @@ checkpoints/
 *.faiss
 *.npy
 *.pkl
+
+#
+metrics2.py
+losses2.py
+trainer2.py

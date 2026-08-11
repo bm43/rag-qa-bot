@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import random
 
-from torch.utils.data import Dataset
+from torch.utils.data import Dataset, Sampler
 
 from rag_qa.schemas import TrainingExample
 
@@ -40,6 +40,54 @@ def pair_collate(batch: list[dict]) -> dict:
         "positives": [b["positive"] for b in batch],
         "negatives": [b["negatives"] for b in batch],
     }
+
+
+class NoDuplicatesBatchSampler(Sampler[list[int]]):
+    """Yield batches whose positives are all distinct.
+
+    InfoNCE treats every other positive in the batch as a negative, so if the same
+    positive chunk appears twice in a batch, one query's correct answer becomes another
+    query's in-batch negative -- a false negative. PM209 pages answer several questions
+    each, so this happens under plain shuffling. Mirrors sentence-transformers'
+    BatchSamplers.NO_DUPLICATES.
+    """
+
+    def __init__(
+        self, examples: list[TrainingExample], batch_size: int, seed: int = 0, drop_last: bool = True
+    ):
+        self.positive_ids = [ex.positive.chunk_id for ex in examples]
+        self.batch_size = batch_size
+        self.drop_last = drop_last
+        self.rng = random.Random(seed)
+
+    def __iter__(self):
+        remaining = list(range(len(self.positive_ids)))
+        self.rng.shuffle(remaining)
+
+        while remaining:
+            batch: list[int] = []
+            seen: set[str] = set()
+            deferred: list[int] = []
+            for idx in remaining:
+                pid = self.positive_ids[idx]
+                if pid in seen:
+                    deferred.append(idx)
+                else:
+                    batch.append(idx)
+                    seen.add(pid)
+                    if len(batch) == self.batch_size:
+                        break
+            emitted = set(batch)
+            remaining = [i for i in remaining if i not in emitted]
+            if len(batch) == self.batch_size or (batch and not self.drop_last):
+                yield batch
+            elif not batch:
+                # Everything left collides on already-seen positives; stop rather than loop.
+                break
+
+    def __len__(self) -> int:
+        n = len(self.positive_ids)
+        return n // self.batch_size if self.drop_last else (n + self.batch_size - 1) // self.batch_size
 
 
 class RerankDataset(Dataset):

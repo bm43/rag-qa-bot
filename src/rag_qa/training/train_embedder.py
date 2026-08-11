@@ -9,7 +9,7 @@ from torch.utils.data import DataLoader
 from rag_qa.config import AppConfig
 from rag_qa.data import store
 from rag_qa.data.annotate import load_annotations
-from rag_qa.data.dataset import PairDataset, pair_collate
+from rag_qa.data.dataset import NoDuplicatesBatchSampler, PairDataset, pair_collate
 from rag_qa.data.hard_negatives import mine_hard_negatives
 from rag_qa.index.vector_store import VectorStore
 from rag_qa.inference.retriever import HybridRetriever
@@ -80,10 +80,8 @@ def run(cfg: AppConfig, max_examples: int | None = None) -> str:
     dataset = PairDataset(examples, num_negatives=cfg.train.num_hard_negatives)
     loader = DataLoader(
         dataset,
-        batch_size=cfg.train.batch_size,
-        shuffle=True,
+        batch_sampler=NoDuplicatesBatchSampler(examples, cfg.train.batch_size),
         collate_fn=pair_collate,
-        drop_last=True,
     )
 
     model = Embedder(cfg.train.base_model, device=cfg.train.device)

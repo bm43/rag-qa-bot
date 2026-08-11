@@ -51,7 +51,7 @@ class Embedder:
 
     @property
     def dim(self) -> int:
-        return self.model.get_sentence_embedding_dimension()
+        return self.model.get_embedding_dimension()
 
     @property
     def max_seq_length(self) -> int:
